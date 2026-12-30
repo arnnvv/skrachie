@@ -10,8 +10,6 @@ export const GOOGLE_TOKEN_ENDPOINT =
   "https://oauth2.googleapis.com/token" as const;
 export const GOOGLE_ACCOUNTS_AUTH_ENDPOINT =
   "https://accounts.google.com/o/oauth2/v2/auth" as const;
-export const GOOGLE_REVOKE_ENDPOINT =
-  "https://oauth2.googleapis.com/revoke" as const;
 export const GOOGLE_OID_ENDPOINT =
   "https://accounts.google.com/.well-known/openid-configuration" as const;
 

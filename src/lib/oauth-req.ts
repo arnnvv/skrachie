@@ -1,34 +1,6 @@
 import { encodeBase64 } from "./encoding.js";
 import { OAuth2Tokens } from "./oauth-token.js";
 
-export class OAuth2RequestError extends Error {
-  public code: string;
-  public description: string | null;
-  public uri: string | null;
-  public state: string | null;
-
-  constructor(
-    code: string,
-    description: string | null,
-    uri: string | null,
-    state: string | null,
-  ) {
-    super(`OAuth request error: ${code}`);
-    this.code = code;
-    this.description = description;
-    this.uri = uri;
-    this.state = state;
-  }
-}
-
-export class OAuthFetchError extends Error {
-  constructor(cause: unknown) {
-    super("Failed to send request", {
-      cause,
-    });
-  }
-}
-
 export function createOAuth2Request(
   endpoint: string,
   body: URLSearchParams,
@@ -59,8 +31,8 @@ export async function sendTokenRequest(
   let response: Response;
   try {
     response = await fetch(request);
-  } catch (e) {
-    throw new OAuthFetchError(e);
+  } catch {
+    throw new Error("Failed to send request");
   }
   let data: unknown;
   try {
@@ -72,63 +44,7 @@ export async function sendTokenRequest(
     throw new Error("Unexpected response body data");
   }
   if ("error" in data && typeof data.error === "string") {
-    const error = createOAuth2RequestError(data);
-    throw error;
+    throw new Error(`OAuth request error: ${data.error}`);
   }
   return new OAuth2Tokens(data);
-}
-
-function createOAuth2RequestError(result: object): OAuth2RequestError {
-  let code: string;
-  if ("error" in result && typeof result.error === "string") {
-    code = result.error;
-  } else {
-    throw new Error("Invalid error response");
-  }
-  let description: string | null = null;
-  let uri: string | null = null;
-  let state: string | null = null;
-  if (
-    "error_description" in result &&
-    typeof result.error_description === "string"
-  ) {
-    description = result.error_description;
-  }
-  if ("error_uri" in result && typeof result.error_uri === "string") {
-    uri = result.error_uri;
-  }
-  if ("state" in result && typeof result.state === "string") {
-    state = result.state;
-  }
-  return new OAuth2RequestError(code, description, uri, state);
-}
-
-export async function sendTokenRevocationRequest(
-  request: Request,
-): Promise<void> {
-  let response: Response;
-  try {
-    response = await fetch(request);
-  } catch (e) {
-    throw new OAuthFetchError(e);
-  }
-  if (response.ok) {
-    if (response.body !== null) {
-      await response.body.cancel();
-    }
-    return;
-  }
-  let data: unknown;
-  try {
-    data = await response.json();
-  } catch {
-    throw new Error("Failed to parse response body");
-  }
-  if (typeof data !== "object" || data === null) {
-    throw new Error("Unexpected response body data");
-  }
-  if ("error" in data && typeof data.error === "string") {
-    const error = createOAuth2RequestError(data);
-    throw error;
-  }
 }

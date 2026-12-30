@@ -99,7 +99,7 @@ export async function validateIdToken(
   const isSignatureValid = await crypto.subtle.verify(
     "RSASSA-PKCS1-v1_5",
     key,
-    new Uint8Array(signature),
+    signature,
     dataToVerify,
   );
 

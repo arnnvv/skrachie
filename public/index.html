@@ -1,30 +1,30 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<title>Scratch</title>
-<p id="status">
-<div id="guest" hidden>
-<a href="/login/google">Sign in with Google</a>
-<a href="/login/github">Sign in with GitHub</a>
-</div>
-<form id="user" method="post" action="/api/logout" hidden>
-<button>Sign out</button>
-</form>
-<script type="module">
-const $ = (id) => document.getElementById(id);
-try {
-  const res = await fetch("/api/me");
-  if (res.ok) {
-    const { name, email } = await res.json();
-    $("status").textContent = `${name} ${email}`;
-    $("user").hidden = false;
-  } else if (res.status === 401) {
-    $("guest").hidden = false;
-  } else {
-    $("status").textContent = await res.text();
-  }
-} catch {
-  $("status").textContent = "Request failed";
-}
-</script>
+  <meta charset="utf-8" />
+  <title>Scratch</title>
+  <p id="status">
+  <div id="guest" hidden>
+    <a href="/login/google">Sign in with Google</a>
+    <a href="/login/github">Sign in with GitHub</a>
+  </div>
+  <form id="user" method="post" action="/api/logout" hidden>
+    <button>Sign out</button>
+  </form>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    try {
+      const res = await fetch("/api/me");
+      if (res.ok) {
+        const { name, email } = await res.json();
+        $("status").textContent = `${name} ${email}`;
+        $("user").hidden = false;
+      } else if (res.status === 401) {
+        $("guest").hidden = false;
+      } else {
+        $("status").textContent = await res.text();
+      }
+    } catch {
+      $("status").textContent = "Request failed";
+    }
+  </script>
 </html>

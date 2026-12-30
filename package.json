@@ -1,13 +1,13 @@
 {
   "name": "scratchy",
   "version": "1.0.0",
-  "type": "module",
   "private": true,
+  "type": "module",
   "scripts": {
-    "d": "NODE_ENV=development tsx watch --env-file-if-exists=.env --env-file-if-exists=.env.local src/server.ts",
-    "p": "NODE_ENV=production tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/server.ts",
-    "f": "biome format --write",
-    "l": "biome check",
+    "d": "NODE_ENV=development bun --watch src/server.ts",
+    "p": "NODE_ENV=production bun src/server.ts",
+    "f": "oxfmt",
+    "l": "oxfmt --check && oxlint",
     "test": "vitest"
   },
   "dependencies": {
@@ -15,20 +15,10 @@
     "@upstash/redis": "1.35.3"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.2.4",
     "@types/node": "24.3.1",
-    "@types/pg": "8.15.5",
-    "tsx": "^4.23.15",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
     "typescript": "5.9.2",
     "vitest": "3.2.4"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
-  },
-  "packageManager": "pnpm@10.15.0",
-  "engines": {
-    "node": ">=22"
   }
 }
