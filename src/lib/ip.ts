@@ -1,8 +1,6 @@
-import { headers } from "next/headers";
-import { IP_HEADERS } from "./constants";
+import { IP_HEADERS } from "./constants.js";
 
-export async function getClientIp(): Promise<string | null> {
-  const requestHeaders = await headers();
+export function getClientIp(requestHeaders: Headers): string | null {
   for (const header of IP_HEADERS) {
     const value = requestHeaders.get(header);
     if (value) {

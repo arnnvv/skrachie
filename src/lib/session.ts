@@ -1,25 +1,10 @@
-import { cookies } from "next/headers";
-import { SESSION_COOKIE_NAME } from "./constants";
+import { SESSION_COOKIE_NAME } from "./constants.js";
+import { serializeCookie } from "./cookies.js";
 
-export async function setSessionTokenCookie(
-  token: string,
-  expiresAt: Date,
-): Promise<void> {
-  (await cookies()).set(SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    path: "/",
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    expires: expiresAt,
-  });
+export function sessionTokenCookie(token: string, expiresAt: Date): string {
+  return serializeCookie(SESSION_COOKIE_NAME, token, { expires: expiresAt });
 }
 
-export async function deleteSessionTokenCookie(): Promise<void> {
-  (await cookies()).set(SESSION_COOKIE_NAME, "", {
-    httpOnly: true,
-    path: "/",
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 0,
-  });
+export function blankSessionTokenCookie(): string {
+  return serializeCookie(SESSION_COOKIE_NAME, "", { maxAge: 0 });
 }

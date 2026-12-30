@@ -3,9 +3,9 @@ import {
   GITHUB_TOKEN_ENDPOINT,
   GITHUB_USER_EMAILS_ENDPOINT,
   GITHUB_USER_ENDPOINT,
-} from "./constants";
-import { CodeChallengeMethod, OAuth2Client } from "./oauth-client";
-import type { OAuth2Tokens } from "./oauth-token";
+} from "./constants.js";
+import { CodeChallengeMethod, OAuth2Client } from "./oauth-client.js";
+import type { OAuth2Tokens } from "./oauth-token.js";
 
 export class GitHub {
   private client: OAuth2Client;

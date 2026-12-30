@@ -2,9 +2,9 @@ import {
   GOOGLE_ACCOUNTS_AUTH_ENDPOINT,
   GOOGLE_REVOKE_ENDPOINT,
   GOOGLE_TOKEN_ENDPOINT,
-} from "./constants";
-import { CodeChallengeMethod, OAuth2Client } from "./oauth-client";
-import type { OAuth2Tokens } from "./oauth-token";
+} from "./constants.js";
+import { CodeChallengeMethod, OAuth2Client } from "./oauth-client.js";
+import type { OAuth2Tokens } from "./oauth-token.js";
 
 export class Google {
   private client: OAuth2Client;

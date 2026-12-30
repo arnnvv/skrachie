@@ -1,11 +1,11 @@
 import {
   SESSION_MAX_AGE_SECONDS,
   SESSION_REFRESH_THRESHOLD_SECONDS,
-} from "./constants";
-import { db } from "./db";
-import type { Session, SessionAndUserRow, User } from "./db/types";
-import { encodeBase64urlNoPadding, encodeHexLowerCase } from "./encoding";
-import { sha256 } from "./sha";
+} from "./constants.js";
+import { db } from "./db/index.js";
+import type { Session, SessionAndUserRow, User } from "./db/types.js";
+import { encodeBase64urlNoPadding, encodeHexLowerCase } from "./encoding.js";
+import { sha256 } from "./sha.js";
 
 export type SessionValidationResult =
   | { session: Session; user: User }
@@ -44,7 +44,6 @@ export async function createSession(
 export async function validateSessionToken(
   token: string,
 ): Promise<SessionValidationResult> {
-  "use cache";
   const sessionId = encodeHexLowerCase(
     await sha256(new TextEncoder().encode(token)),
   );

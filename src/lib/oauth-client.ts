@@ -1,12 +1,12 @@
-import { encodeBase64urlNoPadding } from "./encoding";
+import { encodeBase64urlNoPadding } from "./encoding.js";
 import {
   createOAuth2Request,
   encodeBasicCredentials,
   sendTokenRequest,
   sendTokenRevocationRequest,
-} from "./oauth-req";
-import type { OAuth2Tokens } from "./oauth-token";
-import { sha256 } from "./sha";
+} from "./oauth-req.js";
+import type { OAuth2Tokens } from "./oauth-token.js";
+import { sha256 } from "./sha.js";
 
 export enum CodeChallengeMethod {
   S256 = 0,

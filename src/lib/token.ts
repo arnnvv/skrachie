@@ -1,6 +1,6 @@
-import { GOOGLE_OID_ENDPOINT } from "./constants";
-import { decodeBase64urlIgnorePadding } from "./encoding";
-import { ObjectParser } from "./parser";
+import { GOOGLE_OID_ENDPOINT } from "./constants.js";
+import { decodeBase64urlIgnorePadding } from "./encoding.js";
+import { ObjectParser } from "./parser.js";
 
 interface JwkWithKid extends JsonWebKey {
   kid?: string;

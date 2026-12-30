@@ -1,6 +1,6 @@
-import { PROVIDER } from "./constants";
-import { db } from "./db";
-import type { User } from "./db/types";
+import { PROVIDER } from "./constants.js";
+import { db } from "./db/index.js";
+import type { User } from "./db/types.js";
 
 type Provider = (typeof PROVIDER)[keyof typeof PROVIDER];
 

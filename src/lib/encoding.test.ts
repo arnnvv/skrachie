@@ -4,7 +4,7 @@ import {
   encodeBase64,
   encodeBase64urlNoPadding,
   encodeHexLowerCase,
-} from "./encoding";
+} from "./encoding.js";
 
 const generateRandomBytes = (length: number): Uint8Array => {
   return webcrypto.getRandomValues(new Uint8Array(length));

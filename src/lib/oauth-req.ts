@@ -1,5 +1,5 @@
-import { encodeBase64 } from "./encoding";
-import { OAuth2Tokens } from "./oauth-token";
+import { encodeBase64 } from "./encoding.js";
+import { OAuth2Tokens } from "./oauth-token.js";
 
 export class OAuth2RequestError extends Error {
   public code: string;
