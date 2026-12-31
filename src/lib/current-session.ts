@@ -1,7 +1,7 @@
-import type { SessionValidationResult } from "./auth.js";
-import { validateSessionToken } from "./auth.js";
-import { SESSION_COOKIE_NAME } from "./constants.js";
-import { getCookie } from "./cookies.js";
+import type { SessionValidationResult } from "@/lib/auth";
+import { validateSessionToken } from "@/lib/auth";
+import { SESSION_COOKIE_NAME } from "@/lib/constants";
+import { getCookie } from "@/lib/cookies";
 
 export async function getCurrentSession(
   request: Request,

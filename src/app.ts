@@ -1,10 +1,12 @@
-import { invalidateSession } from "./lib/auth.js";
-import { getCurrentSession } from "./lib/current-session.js";
-import { isSameOrigin, json, redirect, text } from "./lib/http.js";
-import { globalGETRateLimit, globalPOSTRateLimit } from "./lib/requests.js";
-import { blankSessionTokenCookie } from "./lib/session.js";
-import { githubCallback, githubLogin } from "./routes/github.js";
-import { googleCallback, googleLogin } from "./routes/google.js";
+import { invalidateSession } from "@/lib/auth";
+import { SESSION_COOKIE_NAME } from "@/lib/constants";
+import { getCookie } from "@/lib/cookies";
+import { getCurrentSession } from "@/lib/current-session";
+import { isSameOrigin, json, redirect, text } from "@/lib/http";
+import { globalGETRateLimit, globalPOSTRateLimit } from "@/lib/requests";
+import { blankSessionTokenCookie, sessionTokenCookie } from "@/lib/session";
+import { githubCallback, githubLogin } from "@/routes/github";
+import { googleCallback, googleLogin } from "@/routes/google";
 
 type Handler = (request: Request) => Response | Promise<Response>;
 
@@ -17,7 +19,11 @@ async function me(request: Request): Promise<Response> {
   if (session === null) return text("Unauthorized", 401);
 
   const { name, email, picture } = user;
-  return json({ name, email, picture });
+  // Keep the cookie's expiry in step with the session's, which may have moved.
+  const token = getCookie(request, SESSION_COOKIE_NAME) as string;
+  return json({ name, email, picture }, [
+    sessionTokenCookie(token, session.expires_at),
+  ]);
 }
 
 async function logout(request: Request): Promise<Response> {

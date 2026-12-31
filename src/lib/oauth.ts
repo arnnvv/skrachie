@@ -1,8 +1,8 @@
-import { appConfig } from "./config.js";
-import { encodeBase64urlNoPadding } from "./encoding.js";
-import { GitHub } from "./github.js";
-import { Google } from "./google.js";
-import { validateIdToken } from "./token.js";
+import { appConfig } from "@/lib/config";
+import { encodeBase64urlNoPadding } from "@/lib/encoding";
+import { GitHub } from "@/lib/github";
+import { Google } from "@/lib/google";
+import { validateIdToken } from "@/lib/token";
 
 export function generateState(): string {
   const randomValues = new Uint8Array(32);

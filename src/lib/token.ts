@@ -1,6 +1,6 @@
-import { GOOGLE_OID_ENDPOINT } from "./constants.js";
-import { decodeBase64urlIgnorePadding } from "./encoding.js";
-import { ObjectParser } from "./parser.js";
+import { GOOGLE_OID_ENDPOINT, PROVIDER_TIMEOUT_MS } from "@/lib/constants";
+import { decodeBase64urlIgnorePadding } from "@/lib/encoding";
+import { ObjectParser } from "@/lib/parser";
 
 interface JwkWithKid extends JsonWebKey {
   kid?: string;
@@ -18,13 +18,15 @@ interface JwksCache {
 let jwksCache: JwksCache | null = null;
 const JWKS_CACHE_TTL_MS = 60 * 60 * 1000;
 
-async function getGoogleJwks(): Promise<Jwks> {
-  if (jwksCache && jwksCache.expiresAt > Date.now()) {
+async function getGoogleJwks(refresh = false): Promise<Jwks> {
+  if (!refresh && jwksCache && jwksCache.expiresAt > Date.now()) {
     return jwksCache.jwks;
   }
 
   try {
-    const discoveryResponse = await fetch(GOOGLE_OID_ENDPOINT);
+    const discoveryResponse = await fetch(GOOGLE_OID_ENDPOINT, {
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+    });
     if (!discoveryResponse.ok) {
       throw new Error("Failed to fetch Google OIDC discovery document");
     }
@@ -34,7 +36,9 @@ async function getGoogleJwks(): Promise<Jwks> {
       throw new Error("JWKS URI not found in OIDC discovery document");
     }
 
-    const jwksResponse = await fetch(jwksUri);
+    const jwksResponse = await fetch(jwksUri, {
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+    });
     if (!jwksResponse.ok) {
       throw new Error("Failed to fetch Google JWKS");
     }
@@ -55,10 +59,11 @@ async function getGoogleJwks(): Promise<Jwks> {
 async function getVerificationKey(
   kid: string | undefined,
 ): Promise<CryptoKey | null> {
-  const jwks = await getGoogleJwks();
   if (!kid) return null;
 
-  const jwk = jwks.keys.find((key) => key.kid === kid);
+  const find = (jwks: Jwks) => jwks.keys.find((key) => key.kid === kid);
+  // An unknown key means Google has rotated its keys since we cached them.
+  const jwk = find(await getGoogleJwks()) ?? find(await getGoogleJwks(true));
   if (!jwk) return null;
 
   return crypto.subtle.importKey(

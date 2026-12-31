@@ -1,5 +1,6 @@
-import { encodeBase64 } from "./encoding.js";
-import { OAuth2Tokens } from "./oauth-token.js";
+import { PROVIDER_TIMEOUT_MS } from "@/lib/constants";
+import { encodeBase64 } from "@/lib/encoding";
+import { OAuth2Tokens } from "@/lib/oauth-token";
 
 export function createOAuth2Request(
   endpoint: string,
@@ -30,7 +31,9 @@ export async function sendTokenRequest(
 ): Promise<OAuth2Tokens> {
   let response: Response;
   try {
-    response = await fetch(request);
+    response = await fetch(request, {
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+    });
   } catch {
     throw new Error("Failed to send request");
   }

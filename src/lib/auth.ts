@@ -1,14 +1,14 @@
 import {
   SESSION_MAX_AGE_SECONDS,
   SESSION_REFRESH_THRESHOLD_SECONDS,
-} from "./constants.js";
-import { db } from "./db/index.js";
-import type { Session, SessionAndUserRow, User } from "./db/types.js";
-import { encodeBase64urlNoPadding, encodeHexLowerCase } from "./encoding.js";
-import { sha256 } from "./sha.js";
+} from "@/lib/constants";
+import { db } from "@/lib/db";
+import type { Session, SessionAndUserRow, User } from "@/lib/db/types";
+import { encodeBase64urlNoPadding, encodeHexLowerCase } from "@/lib/encoding";
+import { sha256 } from "@/lib/sha";
 
 export type SessionValidationResult =
-  | { session: Pick<Session, "id">; user: User }
+  | { session: Pick<Session, "id" | "expires_at">; user: User }
   | { session: null; user: null };
 
 export function generateSessionToken(): string {
@@ -93,16 +93,17 @@ export async function validateSessionToken(
     picture: data.picture,
   };
 
+  let expiresAt = data.expires_at;
   const refreshThresholdMs = SESSION_REFRESH_THRESHOLD_SECONDS * 1000;
   if (now >= expiresAtMs - refreshThresholdMs) {
-    const newExpiresAt = new Date(now + SESSION_MAX_AGE_SECONDS * 1000);
+    expiresAt = new Date(now + SESSION_MAX_AGE_SECONDS * 1000);
     await db.query(
       "UPDATE scratchy_sessions SET expires_at = $1 WHERE id = $2",
-      [newExpiresAt, sessionId],
+      [expiresAt, sessionId],
     );
   }
 
-  return { session: { id: sessionId }, user };
+  return { session: { id: sessionId, expires_at: expiresAt }, user };
 }
 
 export async function invalidateSession(sessionId: string): Promise<void> {

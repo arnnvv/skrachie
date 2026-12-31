@@ -1,11 +1,11 @@
-import { encodeBase64urlNoPadding } from "./encoding.js";
+import { encodeBase64urlNoPadding } from "@/lib/encoding";
 import {
   createOAuth2Request,
   encodeBasicCredentials,
   sendTokenRequest,
-} from "./oauth-req.js";
-import type { OAuth2Tokens } from "./oauth-token.js";
-import { sha256 } from "./sha.js";
+} from "@/lib/oauth-req";
+import type { OAuth2Tokens } from "@/lib/oauth-token";
+import { sha256 } from "@/lib/sha";
 
 async function createS256CodeChallenge(codeVerifier: string): Promise<string> {
   const codeChallengeBytes = await sha256(

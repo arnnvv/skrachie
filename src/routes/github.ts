@@ -1,17 +1,18 @@
-import { createSession, generateSessionToken } from "../lib/auth.js";
+import { createSession, generateSessionToken } from "@/lib/auth";
 import {
+  GITHUB_ISSUER,
   GITHUB_OAUTH_CODE_VERIFIER_COOKIE_NAME,
   GITHUB_OAUTH_STATE_COOKIE_NAME,
   OAUTH_COOKIE_MAX_AGE_SECONDS,
-} from "../lib/constants.js";
-import { getCookie, serializeCookie } from "../lib/cookies.js";
-import { getCurrentSession } from "../lib/current-session.js";
-import type { GitHubEmail } from "../lib/github.js";
-import { redirect, text } from "../lib/http.js";
-import { generateCodeVerifier, generateState, github } from "../lib/oauth.js";
-import { globalGETRateLimit } from "../lib/requests.js";
-import { sessionTokenCookie } from "../lib/session.js";
-import { upsertUserFromGitHubProfile } from "../lib/user.js";
+} from "@/lib/constants";
+import { getCookie, serializeCookie } from "@/lib/cookies";
+import { getCurrentSession } from "@/lib/current-session";
+import type { GitHubEmail } from "@/lib/github";
+import { redirect, text } from "@/lib/http";
+import { generateCodeVerifier, generateState, github } from "@/lib/oauth";
+import { globalGETRateLimit } from "@/lib/requests";
+import { sessionTokenCookie } from "@/lib/session";
+import { EmailInUseError, upsertUser } from "@/lib/user";
 
 export async function githubLogin(request: Request): Promise<Response> {
   if (!(await globalGETRateLimit(request))) {
@@ -66,14 +67,22 @@ export async function githubCallback(request: Request): Promise<Response> {
     GITHUB_OAUTH_CODE_VERIFIER_COOKIE_NAME,
   ].map((name) => serializeCookie(name, "", { maxAge: 0 }));
 
-  if (
-    !code ||
-    !state ||
-    !storedState ||
-    !codeVerifier ||
-    state !== storedState
-  ) {
-    return text("Invalid OAuth state. Please try again.", 400, clearCookies);
+  if (!state || !storedState || !codeVerifier || state !== storedState) {
+    // Keep the cookies: they may belong to a newer sign-in in another tab.
+    return text("Invalid OAuth state. Please try again.", 400);
+  }
+
+  // Providers may not send `iss`, but if they do it must be their own.
+  if ((url.searchParams.get("iss") ?? GITHUB_ISSUER) !== GITHUB_ISSUER) {
+    return text("Invalid OAuth issuer. Please try again.", 400, clearCookies);
+  }
+
+  if (!code) {
+    const error = url.searchParams.get("error");
+    if (error !== "access_denied") {
+      console.error(`OAuth provider error: ${JSON.stringify(error)}`);
+    }
+    return redirect("/", clearCookies);
   }
 
   try {
@@ -95,21 +104,28 @@ export async function githubCallback(request: Request): Promise<Response> {
       );
     }
 
-    const user = await upsertUserFromGitHubProfile(
-      githubUser.id.toString(),
-      primaryEmail.email,
-      githubUser.name ?? githubUser.login,
-      githubUser.avatar_url,
-    );
+    const userId = await upsertUser("github", {
+      providerId: githubUser.id.toString(),
+      email: primaryEmail.email,
+      name: githubUser.name ?? githubUser.login,
+      picture: githubUser.avatar_url,
+    });
 
     const sessionToken = generateSessionToken();
-    const newSession = await createSession(sessionToken, user.id);
+    const newSession = await createSession(sessionToken, userId);
 
     return redirect("/", [
       ...clearCookies,
       sessionTokenCookie(sessionToken, newSession.expires_at),
     ]);
   } catch (e) {
+    if (e instanceof EmailInUseError) {
+      return text(
+        "An account with this email already exists. Sign in with your original provider.",
+        409,
+        clearCookies,
+      );
+    }
     console.error(`OAuth callback error: ${e}`);
     return text("Authentication failed. Please try again.", 500, clearCookies);
   }

@@ -3,7 +3,9 @@
     "lib": ["dom", "esnext"],
     "strict": true,
     "noEmit": true,
-    "module": "nodenext"
+    "target": "esnext",
+    "module": "preserve",
+    "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["api", "src"]
+  "include": ["src"]
 }
