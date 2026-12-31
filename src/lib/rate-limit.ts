@@ -1,5 +1,5 @@
-import { appConfig } from "./config";
-import { redis } from "./redis";
+import { appConfig } from "./config.js";
+import { redis } from "./redis.js";
 
 const COUNTER_SCRIPT = `
   local current_key = KEYS[1]

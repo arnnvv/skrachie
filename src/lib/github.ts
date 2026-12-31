@@ -3,23 +3,15 @@ import {
   GITHUB_TOKEN_ENDPOINT,
   GITHUB_USER_EMAILS_ENDPOINT,
   GITHUB_USER_ENDPOINT,
-} from "./constants";
-import { CodeChallengeMethod, OAuth2Client } from "./oauth-client";
-import type { OAuth2Tokens } from "./oauth-token";
+} from "./constants.js";
+import { OAuth2Client } from "./oauth-client.js";
+import type { OAuth2Tokens } from "./oauth-token.js";
 
 export class GitHub {
   private client: OAuth2Client;
 
   constructor(clientId: string, clientSecret: string, redirectURI: string) {
     this.client = new OAuth2Client(clientId, clientSecret, redirectURI);
-  }
-
-  public createAuthorizationURL(state: string, scopes: string[]): URL {
-    return this.client.createAuthorizationURL(
-      GITHUB_AUTHORIZE_ENDPOINT,
-      state,
-      scopes,
-    );
   }
 
   public async createAuthorizationURLWithPKCE(
@@ -30,7 +22,6 @@ export class GitHub {
     return this.client.createAuthorizationURLWithPKCE(
       GITHUB_AUTHORIZE_ENDPOINT,
       state,
-      CodeChallengeMethod.S256,
       codeVerifier,
       scopes,
     );
@@ -74,7 +65,7 @@ export class GitHub {
   }
 }
 
-export interface GitHubUser {
+interface GitHubUser {
   id: number;
   login: string;
   name: string | null;
@@ -85,5 +76,4 @@ export interface GitHubEmail {
   email: string;
   primary: boolean;
   verified: boolean;
-  visibility: "public" | "private" | null;
 }

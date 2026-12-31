@@ -1,10 +1,11 @@
 import { webcrypto } from "node:crypto";
+import { describe, expect, it } from "vitest";
 import {
   decodeBase64urlIgnorePadding,
   encodeBase64,
   encodeBase64urlNoPadding,
   encodeHexLowerCase,
-} from "./encoding";
+} from "./encoding.js";
 
 const generateRandomBytes = (length: number): Uint8Array => {
   return webcrypto.getRandomValues(new Uint8Array(length));

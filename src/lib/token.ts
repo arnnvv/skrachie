@@ -1,6 +1,6 @@
-import { GOOGLE_OID_ENDPOINT } from "./constants";
-import { decodeBase64urlIgnorePadding } from "./encoding";
-import { ObjectParser } from "./parser";
+import { GOOGLE_OID_ENDPOINT } from "./constants.js";
+import { decodeBase64urlIgnorePadding } from "./encoding.js";
+import { ObjectParser } from "./parser.js";
 
 interface JwkWithKid extends JsonWebKey {
   kid?: string;
@@ -99,7 +99,7 @@ export async function validateIdToken(
   const isSignatureValid = await crypto.subtle.verify(
     "RSASSA-PKCS1-v1_5",
     key,
-    new Uint8Array(signature),
+    signature,
     dataToVerify,
   );
 

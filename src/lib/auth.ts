@@ -1,14 +1,14 @@
 import {
   SESSION_MAX_AGE_SECONDS,
   SESSION_REFRESH_THRESHOLD_SECONDS,
-} from "./constants";
-import { db } from "./db";
-import type { Session, SessionAndUserRow, User } from "./db/types";
-import { encodeBase64urlNoPadding, encodeHexLowerCase } from "./encoding";
-import { sha256 } from "./sha";
+} from "./constants.js";
+import { db } from "./db/index.js";
+import type { Session, SessionAndUserRow, User } from "./db/types.js";
+import { encodeBase64urlNoPadding, encodeHexLowerCase } from "./encoding.js";
+import { sha256 } from "./sha.js";
 
 export type SessionValidationResult =
-  | { session: Session; user: User }
+  | { session: Pick<Session, "id">; user: User }
   | { session: null; user: null };
 
 export function generateSessionToken(): string {
@@ -44,7 +44,6 @@ export async function createSession(
 export async function validateSessionToken(
   token: string,
 ): Promise<SessionValidationResult> {
-  "use cache";
   const sessionId = encodeHexLowerCase(
     await sha256(new TextEncoder().encode(token)),
   );
@@ -52,7 +51,6 @@ export async function validateSessionToken(
   const sessionAndUserResult = await db.query<SessionAndUserRow>(
     `
       SELECT
-        s.user_id,
         s.expires_at,
         u.id as user_id_from_users_table,
         u.github_id,
@@ -88,19 +86,11 @@ export async function validateSessionToken(
     return { session: null, user: null };
   }
 
-  const user = {
+  const user: User = {
     id: data.user_id_from_users_table,
-    google_id: data.google_id,
-    github_id: data.github_id,
     email: data.email,
     name: data.name,
     picture: data.picture,
-  } as User;
-
-  const session: Session = {
-    id: sessionId,
-    user_id: user.id,
-    expires_at: data.expires_at,
   };
 
   const refreshThresholdMs = SESSION_REFRESH_THRESHOLD_SECONDS * 1000;
@@ -108,12 +98,11 @@ export async function validateSessionToken(
     const newExpiresAt = new Date(now + SESSION_MAX_AGE_SECONDS * 1000);
     await db.query(
       "UPDATE scratchy_sessions SET expires_at = $1 WHERE id = $2",
-      [newExpiresAt, session.id],
+      [newExpiresAt, sessionId],
     );
-    session.expires_at = newExpiresAt;
   }
 
-  return { session, user };
+  return { session: { id: sessionId }, user };
 }
 
 export async function invalidateSession(sessionId: string): Promise<void> {
