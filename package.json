@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "d": "NODE_ENV=development bun --watch src/server.ts",
-    "p": "NODE_ENV=production bun src/server.ts",
+    "d": "bun --watch src/server.ts",
+    "p": "bun src/server.ts",
     "f": "oxfmt",
     "l": "oxfmt --check && oxlint",
     "test": "vitest"
