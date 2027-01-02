@@ -199,18 +199,31 @@ it("retries once when two first sign-ins collide", async () => {
   expect(hasSession(await callback("google"))).toBe(true);
 });
 
-it("renews the cookie along with the session", async () => {
+it.each([
+  ["renews for 30 days", 10, 30],
+  ["never renews past 90 days from sign-in", 80, 10],
+  ["does not renew a token without a sign-in time", null, 1],
+])("%s", async (_, signedInDaysAgo, expectedDays) => {
+  const token =
+    signedInDaysAgo === null ? "t" : `t.${Date.now() - signedInDaysAgo * DAY}`;
   query.mockResolvedValue({
     rowCount: 1,
     rows: [{ expires_at: new Date(Date.now() + DAY), google_id: "g1" }],
   });
   const response = await handle(
     new Request("https://app.test/api/me", {
-      headers: { cookie: "session=t" },
+      headers: { cookie: `session=${token}` },
     }),
   );
   const [cookie] = response.headers.getSetCookie();
   const expires = Date.parse(cookie.split("Expires=")[1]);
-  expect(cookie).toMatch(/^session=t;/);
-  expect(expires).toBeGreaterThan(Date.now() + 29 * DAY);
+  expect(cookie.startsWith(`session=${token};`)).toBe(true);
+  expect((expires - Date.now()) / DAY).toBeCloseTo(expectedDays, 2);
+});
+
+it("issues session tokens that carry the sign-in time", async () => {
+  const cookies = (await callback("google")).headers.getSetCookie();
+  const session = cookies.find((c) => c.startsWith("session="));
+  const signedInAt = Number(session?.split(";")[0].split(".")[1]);
+  expect(Math.abs(Date.now() - signedInAt)).toBeLessThan(5000);
 });

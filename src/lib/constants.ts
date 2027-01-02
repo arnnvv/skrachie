@@ -1,5 +1,6 @@
 export const SESSION_COOKIE_NAME = "session" as const;
 export const SESSION_MAX_AGE_SECONDS = 2592000 as const; // 60 * 60 * 24 * 30
+export const SESSION_ABSOLUTE_MAX_AGE_SECONDS = 7776000 as const; // 60 * 60 * 24 * 90
 export const SESSION_REFRESH_THRESHOLD_SECONDS = 1296000 as const; // 60 * 60 * 24 * 15
 
 export const GOOGLE_OAUTH_STATE_COOKIE_NAME = "google_oauth_state" as const;

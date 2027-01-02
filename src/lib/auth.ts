@@ -1,4 +1,5 @@
 import {
+  SESSION_ABSOLUTE_MAX_AGE_SECONDS,
   SESSION_MAX_AGE_SECONDS,
   SESSION_REFRESH_THRESHOLD_SECONDS,
 } from "@/lib/constants";
@@ -11,10 +12,12 @@ export type SessionValidationResult =
   | { session: Pick<Session, "id" | "expires_at">; user: User }
   | { session: null; user: null };
 
+// The sign-in time is part of the token, and only a hash of the whole token is
+// stored, so a client cannot change the time without invalidating the session.
 export function generateSessionToken(): string {
   const bytes = new Uint8Array(20);
   crypto.getRandomValues(bytes);
-  return encodeBase64urlNoPadding(bytes);
+  return `${encodeBase64urlNoPadding(bytes)}.${Date.now()}`;
 }
 
 export async function createSession(
@@ -96,11 +99,19 @@ export async function validateSessionToken(
   let expiresAt = data.expires_at;
   const refreshThresholdMs = SESSION_REFRESH_THRESHOLD_SECONDS * 1000;
   if (now >= expiresAtMs - refreshThresholdMs) {
-    expiresAt = new Date(now + SESSION_MAX_AGE_SECONDS * 1000);
-    await db.query(
-      "UPDATE scratchy_sessions SET expires_at = $1 WHERE id = $2",
-      [expiresAt, sessionId],
+    // Tokens issued before sign-in times were added are not renewed.
+    const signedInAt = Number(token.split(".")[1] ?? 0);
+    const renewedMs = Math.min(
+      now + SESSION_MAX_AGE_SECONDS * 1000,
+      signedInAt + SESSION_ABSOLUTE_MAX_AGE_SECONDS * 1000,
     );
+    if (renewedMs > expiresAtMs) {
+      expiresAt = new Date(renewedMs);
+      await db.query(
+        "UPDATE scratchy_sessions SET expires_at = $1 WHERE id = $2",
+        [expiresAt, sessionId],
+      );
+    }
   }
 
   return { session: { id: sessionId, expires_at: expiresAt }, user };
