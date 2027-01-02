@@ -3,7 +3,7 @@ type CookieOptions = {
   expires?: Date;
 };
 
-export function getCookie(request: Request, name: string): string | null {
+export function getCookie(request: Request, name: string) {
   for (const pair of (request.headers.get("cookie") ?? "").split(";")) {
     const separator = pair.indexOf("=");
     if (separator !== -1 && pair.slice(0, separator).trim() === name) {
@@ -13,13 +13,8 @@ export function getCookie(request: Request, name: string): string | null {
   return null;
 }
 
-export function serializeCookie(
-  name: string,
-  value: string,
-  options: CookieOptions,
-): string {
-  const parts = [`${name}=${value}`, "Path=/", "HttpOnly", "SameSite=Lax"];
-  if (process.env.NODE_ENV !== "development") parts.push("Secure");
+export function serializeCookie(name: string, value: string, options: CookieOptions) {
+  const parts = [`${name}=${value}`, "Path=/", "HttpOnly", "SameSite=Lax", "Secure"];
   if (options.maxAge !== undefined) parts.push(`Max-Age=${options.maxAge}`);
   if (options.expires) {
     parts.push(`Expires=${options.expires.toUTCString()}`);

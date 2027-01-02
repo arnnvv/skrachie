@@ -1,6 +1,7 @@
 // Local server. On Vercel, api/index.ts is the entry point instead.
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+
 import { handle } from "@/app";
 
 const port = Number(process.env.PORT ?? 3000);
@@ -14,9 +15,7 @@ createServer(async (req, res) => {
     const file = files.get((req.url ?? "").split("?")[0]);
     if (file) {
       const [name, type] = file;
-      const body = await readFile(
-        new URL(`../public/${name}`, import.meta.url),
-      );
+      const body = await readFile(new URL(`../public/${name}`, import.meta.url));
       res.writeHead(200, { "content-type": type });
       res.end(body);
       return;

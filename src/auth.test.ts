@@ -9,11 +9,7 @@ for (const name of [
 ]) {
   vi.stubEnv(name, "test");
 }
-for (const name of [
-  "GOOGLE_REDIRECT_URL",
-  "GITHUB_REDIRECT_URL",
-  "REDIS_REST_URL",
-]) {
+for (const name of ["GOOGLE_REDIRECT_URL", "GITHUB_REDIRECT_URL", "REDIS_REST_URL"]) {
   vi.stubEnv(name, "https://app.test");
 }
 vi.stubEnv("DATABASE_URL", "postgres://u:p@127.0.0.1:1/d");
@@ -49,7 +45,7 @@ let publishedKid: string;
 let signingKid: string;
 let claims: Record<string, unknown>;
 
-async function idToken(): Promise<string> {
+async function idToken() {
   const data = [{ kid: signingKid }, claims]
     .map((part) => Buffer.from(JSON.stringify(part)).toString("base64url"))
     .join(".");
@@ -74,9 +70,7 @@ vi.stubGlobal("fetch", async (input: string | URL | Request) => {
     return Response.json({ id: 5, login: "a", name: null, avatar_url: "p" });
   }
   if (url === "https://api.github.com/user/emails") {
-    return Response.json([
-      { email: "a@test.com", primary: true, verified: true },
-    ]);
+    return Response.json([{ email: "a@test.com", primary: true, verified: true }]);
   }
   return Response.json({ access_token: "t", id_token: await idToken() });
 });
@@ -180,12 +174,7 @@ it("accepts a Google profile without a name or picture", async () => {
   delete claims.name;
   delete claims.picture;
   expect(hasSession(await callback("google"))).toBe(true);
-  expect(query.mock.calls[0][1]).toEqual([
-    "g1",
-    "a@test.com",
-    "a@test.com",
-    "",
-  ]);
+  expect(query.mock.calls[0][1]).toEqual(["g1", "a@test.com", "a@test.com", ""]);
 });
 
 it("refetches Google's keys when the signing key is unknown", async () => {
@@ -204,8 +193,7 @@ it.each([
   ["never renews past 90 days from sign-in", 80, 10],
   ["does not renew a token without a sign-in time", null, 1],
 ])("%s", async (_, signedInDaysAgo, expectedDays) => {
-  const token =
-    signedInDaysAgo === null ? "t" : `t.${Date.now() - signedInDaysAgo * DAY}`;
+  const token = signedInDaysAgo === null ? "t" : `t.${Date.now() - signedInDaysAgo * DAY}`;
   query.mockResolvedValue({
     rowCount: 1,
     rows: [{ expires_at: new Date(Date.now() + DAY), google_id: "g1" }],

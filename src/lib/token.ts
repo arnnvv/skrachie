@@ -18,7 +18,7 @@ interface JwksCache {
 let jwksCache: JwksCache | null = null;
 const JWKS_CACHE_TTL_MS = 60 * 60 * 1000;
 
-async function getGoogleJwks(refresh = false): Promise<Jwks> {
+async function getGoogleJwks(refresh = false) {
   if (!refresh && jwksCache && jwksCache.expiresAt > Date.now()) {
     return jwksCache.jwks;
   }
@@ -56,9 +56,7 @@ async function getGoogleJwks(refresh = false): Promise<Jwks> {
   }
 }
 
-async function getVerificationKey(
-  kid: string | undefined,
-): Promise<CryptoKey | null> {
+async function getVerificationKey(kid: string | undefined) {
   if (!kid) return null;
 
   const find = (jwks: Jwks) => jwks.keys.find((key) => key.kid === kid);
@@ -75,11 +73,7 @@ async function getVerificationKey(
   );
 }
 
-export async function validateIdToken(
-  token: string,
-  clientId: string,
-  nonce: string,
-): Promise<object> {
+export async function validateIdToken(token: string, clientId: string, nonce: string) {
   const parts = token.split(".");
   if (parts.length !== 3) {
     throw new Error("Invalid ID Token format");
@@ -87,12 +81,8 @@ export async function validateIdToken(
 
   const [headerB64, payloadB64, signatureB64] = parts;
 
-  const header = JSON.parse(
-    new TextDecoder().decode(decodeBase64urlIgnorePadding(headerB64)),
-  );
-  const payload = JSON.parse(
-    new TextDecoder().decode(decodeBase64urlIgnorePadding(payloadB64)),
-  );
+  const header = JSON.parse(new TextDecoder().decode(decodeBase64urlIgnorePadding(headerB64)));
+  const payload = JSON.parse(new TextDecoder().decode(decodeBase64urlIgnorePadding(payloadB64)));
   const signature = decodeBase64urlIgnorePadding(signatureB64);
 
   const key = await getVerificationKey(header.kid);
@@ -114,10 +104,7 @@ export async function validateIdToken(
 
   const claims = new ObjectParser(payload);
   const issuer = claims.getString("iss");
-  if (
-    issuer !== "https://accounts.google.com" &&
-    issuer !== "accounts.google.com"
-  ) {
+  if (issuer !== "https://accounts.google.com" && issuer !== "accounts.google.com") {
     throw new Error(`Invalid issuer: ${issuer}`);
   }
 
@@ -136,5 +123,5 @@ export async function validateIdToken(
     throw new Error("Invalid nonce");
   }
 
-  return payload;
+  return claims;
 }

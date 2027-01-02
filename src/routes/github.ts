@@ -7,14 +7,13 @@ import {
 } from "@/lib/constants";
 import { getCookie, serializeCookie } from "@/lib/cookies";
 import { getCurrentSession } from "@/lib/current-session";
-import type { GitHubEmail } from "@/lib/github";
 import { redirect, text } from "@/lib/http";
-import { generateCodeVerifier, generateState, github } from "@/lib/oauth";
+import { generateRandomToken, github } from "@/lib/oauth";
 import { globalGETRateLimit } from "@/lib/requests";
 import { sessionTokenCookie } from "@/lib/session";
 import { EmailInUseError, upsertUser } from "@/lib/user";
 
-export async function githubLogin(request: Request): Promise<Response> {
+export async function githubLogin(request: Request) {
   if (!(await globalGETRateLimit(request))) {
     return text("Too many requests", 429);
   }
@@ -24,25 +23,19 @@ export async function githubLogin(request: Request): Promise<Response> {
     return redirect("/");
   }
 
-  const state = generateState();
-  const codeVerifier = generateCodeVerifier();
-  const url = await github.createAuthorizationURLWithPKCE(state, codeVerifier, [
-    "user:email",
-  ]);
+  const state = generateRandomToken();
+  const codeVerifier = generateRandomToken();
+  const url = await github.createAuthorizationURLWithPKCE(state, codeVerifier, ["user:email"]);
 
   const cookieOptions = { maxAge: OAUTH_COOKIE_MAX_AGE_SECONDS };
 
   return redirect(url, [
     serializeCookie(GITHUB_OAUTH_STATE_COOKIE_NAME, state, cookieOptions),
-    serializeCookie(
-      GITHUB_OAUTH_CODE_VERIFIER_COOKIE_NAME,
-      codeVerifier,
-      cookieOptions,
-    ),
+    serializeCookie(GITHUB_OAUTH_CODE_VERIFIER_COOKIE_NAME, codeVerifier, cookieOptions),
   ]);
 }
 
-export async function githubCallback(request: Request): Promise<Response> {
+export async function githubCallback(request: Request) {
   if (!(await globalGETRateLimit(request))) {
     return text("Too many requests", 429);
   }
@@ -57,15 +50,11 @@ export async function githubCallback(request: Request): Promise<Response> {
   const state = url.searchParams.get("state");
 
   const storedState = getCookie(request, GITHUB_OAUTH_STATE_COOKIE_NAME);
-  const codeVerifier = getCookie(
-    request,
-    GITHUB_OAUTH_CODE_VERIFIER_COOKIE_NAME,
-  );
+  const codeVerifier = getCookie(request, GITHUB_OAUTH_CODE_VERIFIER_COOKIE_NAME);
 
-  const clearCookies = [
-    GITHUB_OAUTH_STATE_COOKIE_NAME,
-    GITHUB_OAUTH_CODE_VERIFIER_COOKIE_NAME,
-  ].map((name) => serializeCookie(name, "", { maxAge: 0 }));
+  const clearCookies = [GITHUB_OAUTH_STATE_COOKIE_NAME, GITHUB_OAUTH_CODE_VERIFIER_COOKIE_NAME].map(
+    (name) => serializeCookie(name, "", { maxAge: 0 }),
+  );
 
   if (!state || !storedState || !codeVerifier || state !== storedState) {
     // Keep the cookies: they may belong to a newer sign-in in another tab.
@@ -92,16 +81,10 @@ export async function githubCallback(request: Request): Promise<Response> {
     const githubUser = await github.getUser(accessToken);
     const githubEmails = await github.getEmails(accessToken);
 
-    const primaryEmail = githubEmails.find(
-      (email: GitHubEmail) => email.primary && email.verified,
-    );
+    const primaryEmail = githubEmails.find((email) => email.primary && email.verified);
 
     if (!primaryEmail) {
-      return text(
-        "Please verify your primary GitHub email.",
-        400,
-        clearCookies,
-      );
+      return text("Please verify your primary GitHub email.", 400, clearCookies);
     }
 
     const userId = await upsertUser("github", {
@@ -112,12 +95,9 @@ export async function githubCallback(request: Request): Promise<Response> {
     });
 
     const sessionToken = generateSessionToken();
-    const newSession = await createSession(sessionToken, userId);
+    const expiresAt = await createSession(sessionToken, userId);
 
-    return redirect("/", [
-      ...clearCookies,
-      sessionTokenCookie(sessionToken, newSession.expires_at),
-    ]);
+    return redirect("/", [...clearCookies, sessionTokenCookie(sessionToken, expiresAt)]);
   } catch (e) {
     if (e instanceof EmailInUseError) {
       return text(

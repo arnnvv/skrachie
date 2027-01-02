@@ -20,29 +20,27 @@ export class ObjectParser {
     this.data = data;
   }
 
-  private get(key: string): unknown {
-    return Object.hasOwn(this.data, key)
-      ? (this.data as Record<string, unknown>)[key]
-      : undefined;
+  private get(key: string) {
+    return Object.hasOwn(this.data, key) ? (this.data as Record<string, unknown>)[key] : undefined;
   }
 
-  public getString(key: string): string {
+  getString(key: string) {
     const value = this.get(key);
     if (typeof value !== "string") throw new ParseError(key, "string", value);
     return value;
   }
 
-  public getOptionalString(key: string): string | undefined {
+  getOptionalString(key: string) {
     return this.get(key) == null ? undefined : this.getString(key);
   }
 
-  public getBoolean(key: string): boolean {
+  getBoolean(key: string) {
     const value = this.get(key);
     if (typeof value !== "boolean") throw new ParseError(key, "boolean", value);
     return value;
   }
 
-  public getNumber(key: string): number {
+  getNumber(key: string) {
     const value = this.get(key);
     if (typeof value !== "number") throw new ParseError(key, "number", value);
     return value;

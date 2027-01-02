@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "d": "bun --watch src/server.ts",
-    "p": "bun src/server.ts",
     "f": "oxfmt",
     "l": "oxlint",
+    "p": "bun src/server.ts",
     "test": "vitest"
   },
   "dependencies": {

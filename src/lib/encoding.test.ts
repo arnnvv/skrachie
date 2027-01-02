@@ -1,5 +1,7 @@
 import { webcrypto } from "node:crypto";
+
 import { describe, expect, it } from "vitest";
+
 import {
   decodeBase64urlIgnorePadding,
   encodeBase64,
