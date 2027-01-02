@@ -7,14 +7,13 @@ import {
 } from "@/lib/constants";
 import { getCookie, serializeCookie } from "@/lib/cookies";
 import { getCurrentSession } from "@/lib/current-session";
-import type { GitHubEmail } from "@/lib/github";
 import { redirect, text } from "@/lib/http";
-import { generateCodeVerifier, generateState, github } from "@/lib/oauth";
+import { generateRandomToken, github } from "@/lib/oauth";
 import { globalGETRateLimit } from "@/lib/requests";
 import { sessionTokenCookie } from "@/lib/session";
 import { EmailInUseError, upsertUser } from "@/lib/user";
 
-export async function githubLogin(request: Request): Promise<Response> {
+export async function githubLogin(request: Request) {
   if (!(await globalGETRateLimit(request))) {
     return text("Too many requests", 429);
   }
@@ -24,8 +23,8 @@ export async function githubLogin(request: Request): Promise<Response> {
     return redirect("/");
   }
 
-  const state = generateState();
-  const codeVerifier = generateCodeVerifier();
+  const state = generateRandomToken();
+  const codeVerifier = generateRandomToken();
   const url = await github.createAuthorizationURLWithPKCE(state, codeVerifier, [
     "user:email",
   ]);
@@ -42,7 +41,7 @@ export async function githubLogin(request: Request): Promise<Response> {
   ]);
 }
 
-export async function githubCallback(request: Request): Promise<Response> {
+export async function githubCallback(request: Request) {
   if (!(await globalGETRateLimit(request))) {
     return text("Too many requests", 429);
   }
@@ -93,7 +92,7 @@ export async function githubCallback(request: Request): Promise<Response> {
     const githubEmails = await github.getEmails(accessToken);
 
     const primaryEmail = githubEmails.find(
-      (email: GitHubEmail) => email.primary && email.verified,
+      (email) => email.primary && email.verified,
     );
 
     if (!primaryEmail) {
@@ -112,11 +111,11 @@ export async function githubCallback(request: Request): Promise<Response> {
     });
 
     const sessionToken = generateSessionToken();
-    const newSession = await createSession(sessionToken, userId);
+    const expiresAt = await createSession(sessionToken, userId);
 
     return redirect("/", [
       ...clearCookies,
-      sessionTokenCookie(sessionToken, newSession.expires_at),
+      sessionTokenCookie(sessionToken, expiresAt),
     ]);
   } catch (e) {
     if (e instanceof EmailInUseError) {

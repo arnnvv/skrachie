@@ -13,7 +13,7 @@ export class EmailInUseError extends Error {}
 export async function upsertUser(
   provider: "google" | "github",
   { providerId, email, name, picture }: Profile,
-): Promise<number> {
+) {
   const column = `${provider}_id`;
   const upsert = () =>
     db.query<{ id: number }>(
@@ -40,6 +40,6 @@ export async function upsertUser(
   }
 }
 
-function isUniqueViolation(e: unknown): boolean {
+function isUniqueViolation(e: unknown) {
   return e instanceof Error && "code" in e && e.code === "23505";
 }

@@ -2,10 +2,7 @@ import { PROVIDER_TIMEOUT_MS } from "@/lib/constants";
 import { encodeBase64 } from "@/lib/encoding";
 import { OAuth2Tokens } from "@/lib/oauth-token";
 
-export function createOAuth2Request(
-  endpoint: string,
-  body: URLSearchParams,
-): Request {
+export function createOAuth2Request(endpoint: string, body: URLSearchParams) {
   const bodyBytes = new TextEncoder().encode(body.toString());
   const request = new Request(endpoint, {
     method: "POST",
@@ -18,17 +15,12 @@ export function createOAuth2Request(
   return request;
 }
 
-export function encodeBasicCredentials(
-  username: string,
-  password: string,
-): string {
+export function encodeBasicCredentials(username: string, password: string) {
   const bytes = new TextEncoder().encode(`${username}:${password}`);
   return encodeBase64(bytes);
 }
 
-export async function sendTokenRequest(
-  request: Request,
-): Promise<OAuth2Tokens> {
+export async function sendTokenRequest(request: Request) {
   let response: Response;
   try {
     response = await fetch(request, {

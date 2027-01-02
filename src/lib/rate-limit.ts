@@ -34,7 +34,7 @@ async function sWindowCounter(
   key: string,
   limit: number,
   windowInSeconds: number,
-): Promise<boolean> {
+) {
   const now = Date.now();
   const windowMillis = windowInSeconds * 1000;
   const currentWindow = Math.floor(now / windowMillis);

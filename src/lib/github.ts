@@ -7,7 +7,6 @@ import {
   PROVIDER_TIMEOUT_MS,
 } from "@/lib/constants";
 import { OAuth2Client } from "@/lib/oauth-client";
-import type { OAuth2Tokens } from "@/lib/oauth-token";
 
 export class GitHub {
   private client: OAuth2Client;
@@ -16,11 +15,11 @@ export class GitHub {
     this.client = new OAuth2Client(clientId, clientSecret, redirectURI);
   }
 
-  public async createAuthorizationURLWithPKCE(
+  async createAuthorizationURLWithPKCE(
     state: string,
     codeVerifier: string,
     scopes: string[],
-  ): Promise<URL> {
+  ) {
     return this.client.createAuthorizationURLWithPKCE(
       GITHUB_AUTHORIZE_ENDPOINT,
       state,
@@ -29,10 +28,7 @@ export class GitHub {
     );
   }
 
-  public async validateAuthorizationCode(
-    code: string,
-    codeVerifier: string,
-  ): Promise<OAuth2Tokens> {
+  async validateAuthorizationCode(code: string, codeVerifier: string) {
     return this.client.validateAuthorizationCode(
       GITHUB_TOKEN_ENDPOINT,
       code,
@@ -40,7 +36,7 @@ export class GitHub {
     );
   }
 
-  public async getUser(accessToken: string): Promise<GitHubUser> {
+  async getUser(accessToken: string): Promise<GitHubUser> {
     const response = await fetch(GITHUB_USER_ENDPOINT, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -55,7 +51,7 @@ export class GitHub {
     return response.json();
   }
 
-  public async getEmails(accessToken: string): Promise<GitHubEmail[]> {
+  async getEmails(accessToken: string): Promise<GitHubEmail[]> {
     const response = await fetch(GITHUB_USER_EMAILS_ENDPOINT, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -78,7 +74,7 @@ interface GitHubUser {
   avatar_url: string;
 }
 
-export interface GitHubEmail {
+interface GitHubEmail {
   email: string;
   primary: boolean;
   verified: boolean;

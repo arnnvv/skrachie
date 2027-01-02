@@ -10,7 +10,7 @@ import { googleCallback, googleLogin } from "@/routes/google";
 
 type Handler = (request: Request) => Response | Promise<Response>;
 
-async function me(request: Request): Promise<Response> {
+async function me(request: Request) {
   if (!(await globalGETRateLimit(request))) {
     return text("Too many requests", 429);
   }
@@ -18,15 +18,12 @@ async function me(request: Request): Promise<Response> {
   const { user, session } = await getCurrentSession(request);
   if (session === null) return text("Unauthorized", 401);
 
-  const { name, email, picture } = user;
   // Keep the cookie's expiry in step with the session's, which may have moved.
   const token = getCookie(request, SESSION_COOKIE_NAME) as string;
-  return json({ name, email, picture }, [
-    sessionTokenCookie(token, session.expires_at),
-  ]);
+  return json(user, [sessionTokenCookie(token, session.expires_at)]);
 }
 
-async function logout(request: Request): Promise<Response> {
+async function logout(request: Request) {
   if (!isSameOrigin(request)) {
     return text("Forbidden", 403);
   }
@@ -51,7 +48,7 @@ const routes = new Map<string, Handler>([
   ["POST /api/logout", logout],
 ]);
 
-export async function handle(request: Request): Promise<Response> {
+export async function handle(request: Request) {
   const path = new URL(request.url).pathname.replace(/(?<=.)\/+$/, "");
   const method = request.method === "HEAD" ? "GET" : request.method;
   const route = routes.get(`${method} ${path}`);

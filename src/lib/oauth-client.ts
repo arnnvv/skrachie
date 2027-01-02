@@ -4,10 +4,9 @@ import {
   encodeBasicCredentials,
   sendTokenRequest,
 } from "@/lib/oauth-req";
-import type { OAuth2Tokens } from "@/lib/oauth-token";
 import { sha256 } from "@/lib/sha";
 
-async function createS256CodeChallenge(codeVerifier: string): Promise<string> {
+async function createS256CodeChallenge(codeVerifier: string) {
   const codeChallengeBytes = await sha256(
     new TextEncoder().encode(codeVerifier),
   );
@@ -25,12 +24,12 @@ export class OAuth2Client {
     this.redirectURI = redirectURI;
   }
 
-  public async createAuthorizationURLWithPKCE(
+  async createAuthorizationURLWithPKCE(
     authorizationEndpoint: string,
     state: string,
     codeVerifier: string,
     scopes: string[],
-  ): Promise<URL> {
+  ) {
     const url = new URL(authorizationEndpoint);
     url.searchParams.set("response_type", "code");
     url.searchParams.set("client_id", this.clientId);
@@ -45,11 +44,11 @@ export class OAuth2Client {
     return url;
   }
 
-  public async validateAuthorizationCode(
+  async validateAuthorizationCode(
     tokenEndpoint: string,
     code: string,
     codeVerifier: string,
-  ): Promise<OAuth2Tokens> {
+  ) {
     const body = new URLSearchParams();
     body.set("grant_type", "authorization_code");
     body.set("code", code);

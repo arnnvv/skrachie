@@ -5,7 +5,7 @@ export class OAuth2Tokens {
     this.data = data;
   }
 
-  public accessToken(): string {
+  accessToken() {
     if (
       "access_token" in this.data &&
       typeof this.data.access_token === "string"
@@ -15,7 +15,7 @@ export class OAuth2Tokens {
     throw new Error("Missing or invalid 'access_token' field");
   }
 
-  public idToken(): string {
+  idToken() {
     if ("id_token" in this.data && typeof this.data.id_token === "string") {
       return this.data.id_token;
     }

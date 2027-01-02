@@ -49,7 +49,7 @@ let publishedKid: string;
 let signingKid: string;
 let claims: Record<string, unknown>;
 
-async function idToken(): Promise<string> {
+async function idToken() {
   const data = [{ kid: signingKid }, claims]
     .map((part) => Buffer.from(JSON.stringify(part)).toString("base64url"))
     .join(".");

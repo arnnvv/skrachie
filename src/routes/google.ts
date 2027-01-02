@@ -1,4 +1,5 @@
 import { createSession, generateSessionToken } from "@/lib/auth";
+import { appConfig } from "@/lib/config";
 import {
   GOOGLE_ISSUER,
   GOOGLE_OAUTH_CODE_VERIFIER_COOKIE_NAME,
@@ -9,18 +10,13 @@ import {
 import { getCookie, serializeCookie } from "@/lib/cookies";
 import { getCurrentSession } from "@/lib/current-session";
 import { redirect, text } from "@/lib/http";
-import {
-  generateCodeVerifier,
-  generateNonce,
-  generateState,
-  google,
-} from "@/lib/oauth";
-import { ObjectParser } from "@/lib/parser";
+import { generateRandomToken, google } from "@/lib/oauth";
 import { globalGETRateLimit } from "@/lib/requests";
 import { sessionTokenCookie } from "@/lib/session";
+import { validateIdToken } from "@/lib/token";
 import { EmailInUseError, upsertUser } from "@/lib/user";
 
-export async function googleLogin(request: Request): Promise<Response> {
+export async function googleLogin(request: Request) {
   if (!(await globalGETRateLimit(request))) {
     return text("Too many requests", 429);
   }
@@ -30,9 +26,9 @@ export async function googleLogin(request: Request): Promise<Response> {
     return redirect("/");
   }
 
-  const state = generateState();
-  const codeVerifier = generateCodeVerifier();
-  const nonce = generateNonce();
+  const state = generateRandomToken();
+  const codeVerifier = generateRandomToken();
+  const nonce = generateRandomToken();
 
   const url = await google.createAuthorizationURL(state, codeVerifier, nonce, [
     "openid",
@@ -53,7 +49,7 @@ export async function googleLogin(request: Request): Promise<Response> {
   ]);
 }
 
-export async function googleCallback(request: Request): Promise<Response> {
+export async function googleCallback(request: Request) {
   if (!(await globalGETRateLimit(request))) {
     return text("Too many requests", 429);
   }
@@ -106,30 +102,32 @@ export async function googleCallback(request: Request): Promise<Response> {
 
   try {
     const tokens = await google.validateAuthorizationCode(code, codeVerifier);
-    const claims = await google.validateIdToken(tokens.idToken(), nonce);
+    const claims = await validateIdToken(
+      tokens.idToken(),
+      appConfig.google.clientId,
+      nonce,
+    );
 
-    const claimsParser = new ObjectParser(claims);
-    const googleId = claimsParser.getString("sub");
-    const email = claimsParser.getString("email");
+    const email = claims.getString("email");
 
-    if (!claimsParser.getBoolean("email_verified")) {
+    if (!claims.getBoolean("email_verified")) {
       return text("Please verify your Google email.", 400, clearCookies);
     }
 
     const userId = await upsertUser("google", {
-      providerId: googleId,
+      providerId: claims.getString("sub"),
       email,
       // Google does not guarantee a name or picture.
-      name: claimsParser.getOptionalString("name") ?? email,
-      picture: claimsParser.getOptionalString("picture") ?? "",
+      name: claims.getOptionalString("name") ?? email,
+      picture: claims.getOptionalString("picture") ?? "",
     });
 
     const sessionToken = generateSessionToken();
-    const newSession = await createSession(sessionToken, userId);
+    const expiresAt = await createSession(sessionToken, userId);
 
     return redirect("/", [
       ...clearCookies,
-      sessionTokenCookie(sessionToken, newSession.expires_at),
+      sessionTokenCookie(sessionToken, expiresAt),
     ]);
   } catch (e) {
     if (e instanceof EmailInUseError) {

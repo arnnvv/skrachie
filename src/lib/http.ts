@@ -3,7 +3,7 @@ function respond(
   status: number,
   headers: Record<string, string>,
   cookies: string[],
-): Response {
+) {
   const response = new Response(body, {
     status,
     headers: { "cache-control": "private, no-store", ...headers },
@@ -18,15 +18,11 @@ export function redirect(
   location: string | URL,
   cookies: string[] = [],
   status = 302,
-): Response {
+) {
   return respond(null, status, { location: location.toString() }, cookies);
 }
 
-export function text(
-  body: string,
-  status: number,
-  cookies: string[] = [],
-): Response {
+export function text(body: string, status: number, cookies: string[] = []) {
   return respond(
     body,
     status,
@@ -35,7 +31,7 @@ export function text(
   );
 }
 
-export function json(body: unknown, cookies: string[] = []): Response {
+export function json(body: unknown, cookies: string[] = []) {
   return respond(
     JSON.stringify(body),
     200,
@@ -45,7 +41,7 @@ export function json(body: unknown, cookies: string[] = []): Response {
 }
 
 // Rejects cross-site form posts (CSRF).
-export function isSameOrigin(request: Request): boolean {
+export function isSameOrigin(request: Request) {
   const origin = request.headers.get("origin");
   const host =
     request.headers.get("x-forwarded-host") ?? request.headers.get("host");

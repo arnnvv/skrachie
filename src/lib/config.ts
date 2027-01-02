@@ -1,4 +1,4 @@
-function getEnvVar(key: string): string {
+function getEnvVar(key: string) {
   const value = process.env[key];
   if (!value) {
     throw new Error(`${key} environment variable is not set.`);
