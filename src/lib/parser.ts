@@ -32,6 +32,16 @@ export class ObjectParser {
     return value;
   }
 
+  public getOptionalString(key: string): string | undefined {
+    return this.get(key) == null ? undefined : this.getString(key);
+  }
+
+  public getBoolean(key: string): boolean {
+    const value = this.get(key);
+    if (typeof value !== "boolean") throw new ParseError(key, "boolean", value);
+    return value;
+  }
+
   public getNumber(key: string): number {
     const value = this.get(key);
     if (typeof value !== "number") throw new ParseError(key, "number", value);

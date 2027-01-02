@@ -1,5 +1,5 @@
-import { getClientIp } from "./ip.js";
-import { limitGetRequests, limitPostRequests } from "./rate-limit.js";
+import { getClientIp } from "@/lib/ip";
+import { limitGetRequests, limitPostRequests } from "@/lib/rate-limit";
 
 export async function globalGETRateLimit(request: Request): Promise<boolean> {
   const clientIP = getClientIp(request.headers);

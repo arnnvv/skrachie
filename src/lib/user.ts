@@ -1,8 +1,4 @@
-import { PROVIDER } from "./constants.js";
-import { db } from "./db/index.js";
-import type { User } from "./db/types.js";
-
-type Provider = (typeof PROVIDER)[keyof typeof PROVIDER];
+import { db } from "@/lib/db";
 
 type Profile = {
   providerId: string;
@@ -11,147 +7,39 @@ type Profile = {
   picture: string;
 };
 
-const UPSERT_USER_QUERIES = {
-  [PROVIDER.GOOGLE]: `
-    WITH input (google_id, email, name, picture) AS (
-      VALUES ($1::text, $2::text, $3::text, $4::text)
-    ),
-    found_and_updated AS (
-      UPDATE scratchy_users u
-      SET name = i.name, picture = i.picture
-      FROM input i
-      WHERE u.google_id = i.google_id
-        AND (u.name != i.name OR u.picture != i.picture)
-      RETURNING u.*
-    ),
-    found_unchanged AS (
-      SELECT u.*
-      FROM scratchy_users u, input i
-      WHERE u.google_id = i.google_id AND NOT EXISTS (SELECT 1 FROM found_and_updated)
-    ),
-    linked_by_email AS (
-      UPDATE scratchy_users u
-      SET google_id = i.google_id
-      FROM input i
-      WHERE u.email = i.email AND u.google_id IS NULL
-        AND NOT EXISTS (SELECT 1 FROM found_and_updated)
-        AND NOT EXISTS (SELECT 1 FROM found_unchanged)
-      RETURNING u.*
-    ),
-    inserted_new AS (
-      INSERT INTO scratchy_users (google_id, email, name, picture)
-      SELECT google_id, email, name, picture
-      FROM input
-      WHERE NOT EXISTS (SELECT 1 FROM found_and_updated)
-        AND NOT EXISTS (SELECT 1 FROM found_unchanged)
-        AND NOT EXISTS (SELECT 1 FROM linked_by_email)
-      RETURNING *
-    )
-    SELECT * FROM found_and_updated
-    UNION ALL
-    SELECT * FROM found_unchanged
-    UNION ALL
-    SELECT * FROM linked_by_email
-    UNION ALL
-    SELECT * FROM inserted_new;
-  `,
-  [PROVIDER.GITHUB]: `
-    WITH input (github_id, email, name, picture) AS (
-      VALUES ($1::text, $2::text, $3::text, $4::text)
-    ),
-    found_and_updated AS (
-      UPDATE scratchy_users u
-      SET name = i.name, picture = i.picture
-      FROM input i
-      WHERE u.github_id = i.github_id
-        AND (u.name != i.name OR u.picture != i.picture)
-      RETURNING u.*
-    ),
-    found_unchanged AS (
-      SELECT u.*
-      FROM scratchy_users u, input i
-      WHERE u.github_id = i.github_id AND NOT EXISTS (SELECT 1 FROM found_and_updated)
-    ),
-    linked_by_email AS (
-      UPDATE scratchy_users u
-      SET github_id = i.github_id
-      FROM input i
-      WHERE u.email = i.email AND u.github_id IS NULL
-        AND NOT EXISTS (SELECT 1 FROM found_and_updated)
-        AND NOT EXISTS (SELECT 1 FROM found_unchanged)
-      RETURNING u.*
-    ),
-    inserted_new AS (
-      INSERT INTO scratchy_users (github_id, email, name, picture)
-      SELECT github_id, email, name, picture
-      FROM input
-      WHERE NOT EXISTS (SELECT 1 FROM found_and_updated)
-        AND NOT EXISTS (SELECT 1 FROM found_unchanged)
-        AND NOT EXISTS (SELECT 1 FROM linked_by_email)
-      RETURNING *
-    )
-    SELECT * FROM found_and_updated
-    UNION ALL
-    SELECT * FROM found_unchanged
-    UNION ALL
-    SELECT * FROM linked_by_email
-    UNION ALL
-    SELECT * FROM inserted_new;
-  `,
-};
+export class EmailInUseError extends Error {}
 
-async function upsertUser(provider: Provider, profile: Profile): Promise<User> {
-  const query = UPSERT_USER_QUERIES[provider];
-  const params = [
-    profile.providerId,
-    profile.email,
-    profile.name,
-    profile.picture,
-  ];
+// Accounts are matched only on the provider's own user ID, never on email.
+export async function upsertUser(
+  provider: "google" | "github",
+  { providerId, email, name, picture }: Profile,
+): Promise<number> {
+  const column = `${provider}_id`;
+  const upsert = () =>
+    db.query<{ id: number }>(
+      `
+        INSERT INTO scratchy_users (${column}, email, name, picture)
+        VALUES ($1, $2, $3, $4)
+        ON CONFLICT (${column})
+        DO UPDATE SET name = EXCLUDED.name, picture = EXCLUDED.picture
+        RETURNING id
+      `,
+      [providerId, email, name, picture],
+    );
 
-  const result = await db.query<User>(query, params);
-
-  if (result.rowCount === 0 || !result.rows[0]) {
-    throw new Error("User upsert query failed to return a user row.");
-  }
-
-  return result.rows[0];
-}
-
-export async function upsertUserFromGoogleProfile(
-  googleId: string,
-  email: string,
-  name: string,
-  picture: string,
-): Promise<User> {
   try {
-    return await upsertUser(PROVIDER.GOOGLE, {
-      providerId: googleId,
-      email,
-      name,
-      picture,
+    // Two first sign-ins at once can collide on email. By the retry, the
+    // other one has created the row and this one updates it.
+    const result = await upsert().catch((e) => {
+      if (isUniqueViolation(e)) return upsert();
+      throw e;
     });
-  } catch (error) {
-    console.error(`Error in upsertUserFromGoogleProfile: ${error}`);
-    throw new Error("Could not create or update user profile from Google.");
+    return result.rows[0].id;
+  } catch (e) {
+    throw isUniqueViolation(e) ? new EmailInUseError() : e;
   }
 }
 
-export async function upsertUserFromGitHubProfile(
-  githubId: string,
-  email: string,
-  name: string,
-  picture: string,
-): Promise<User> {
-  try {
-    return await upsertUser(PROVIDER.GITHUB, {
-      providerId: githubId,
-      email,
-      name,
-      picture,
-    });
-  } catch (error) {
-    console.error(`Error in upsertUserFromGitHubProfile: ${error}`);
-    throw new Error("Could not create or update user profile from GitHub.");
-  }
+function isUniqueViolation(e: unknown): boolean {
+  return e instanceof Error && "code" in e && e.code === "23505";
 }

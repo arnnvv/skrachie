@@ -1,11 +1,13 @@
 import {
+  GITHUB_API_VERSION,
   GITHUB_AUTHORIZE_ENDPOINT,
   GITHUB_TOKEN_ENDPOINT,
   GITHUB_USER_EMAILS_ENDPOINT,
   GITHUB_USER_ENDPOINT,
-} from "./constants.js";
-import { OAuth2Client } from "./oauth-client.js";
-import type { OAuth2Tokens } from "./oauth-token.js";
+  PROVIDER_TIMEOUT_MS,
+} from "@/lib/constants";
+import { OAuth2Client } from "@/lib/oauth-client";
+import type { OAuth2Tokens } from "@/lib/oauth-token";
 
 export class GitHub {
   private client: OAuth2Client;
@@ -43,7 +45,9 @@ export class GitHub {
       headers: {
         Authorization: `Bearer ${accessToken}`,
         "User-Agent": "arnnvv",
+        "X-GitHub-Api-Version": GITHUB_API_VERSION,
       },
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
     if (!response.ok) {
       throw new Error("Failed to fetch GitHub user");
@@ -56,7 +60,9 @@ export class GitHub {
       headers: {
         Authorization: `Bearer ${accessToken}`,
         "User-Agent": "arnnvv",
+        "X-GitHub-Api-Version": GITHUB_API_VERSION,
       },
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
     if (!response.ok) {
       throw new Error("Failed to fetch GitHub emails");

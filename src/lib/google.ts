@@ -1,9 +1,9 @@
 import {
   GOOGLE_ACCOUNTS_AUTH_ENDPOINT,
   GOOGLE_TOKEN_ENDPOINT,
-} from "./constants.js";
-import { OAuth2Client } from "./oauth-client.js";
-import type { OAuth2Tokens } from "./oauth-token.js";
+} from "@/lib/constants";
+import { OAuth2Client } from "@/lib/oauth-client";
+import type { OAuth2Tokens } from "@/lib/oauth-token";
 
 export class Google {
   private client: OAuth2Client;

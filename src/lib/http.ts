@@ -35,12 +35,12 @@ export function text(
   );
 }
 
-export function json(body: unknown): Response {
+export function json(body: unknown, cookies: string[] = []): Response {
   return respond(
     JSON.stringify(body),
     200,
     { "content-type": "application/json" },
-    [],
+    cookies,
   );
 }
 

@@ -1,23 +1,24 @@
-import { createSession, generateSessionToken } from "../lib/auth.js";
+import { createSession, generateSessionToken } from "@/lib/auth";
 import {
+  GOOGLE_ISSUER,
   GOOGLE_OAUTH_CODE_VERIFIER_COOKIE_NAME,
   GOOGLE_OAUTH_NONCE_COOKIE_NAME,
   GOOGLE_OAUTH_STATE_COOKIE_NAME,
   OAUTH_COOKIE_MAX_AGE_SECONDS,
-} from "../lib/constants.js";
-import { getCookie, serializeCookie } from "../lib/cookies.js";
-import { getCurrentSession } from "../lib/current-session.js";
-import { redirect, text } from "../lib/http.js";
+} from "@/lib/constants";
+import { getCookie, serializeCookie } from "@/lib/cookies";
+import { getCurrentSession } from "@/lib/current-session";
+import { redirect, text } from "@/lib/http";
 import {
   generateCodeVerifier,
   generateNonce,
   generateState,
   google,
-} from "../lib/oauth.js";
-import { ObjectParser } from "../lib/parser.js";
-import { globalGETRateLimit } from "../lib/requests.js";
-import { sessionTokenCookie } from "../lib/session.js";
-import { upsertUserFromGoogleProfile } from "../lib/user.js";
+} from "@/lib/oauth";
+import { ObjectParser } from "@/lib/parser";
+import { globalGETRateLimit } from "@/lib/requests";
+import { sessionTokenCookie } from "@/lib/session";
+import { EmailInUseError, upsertUser } from "@/lib/user";
 
 export async function googleLogin(request: Request): Promise<Response> {
   if (!(await globalGETRateLimit(request))) {
@@ -80,14 +81,27 @@ export async function googleCallback(request: Request): Promise<Response> {
   ].map((name) => serializeCookie(name, "", { maxAge: 0 }));
 
   if (
-    !code ||
     !state ||
     !storedState ||
     !codeVerifier ||
     !nonce ||
     state !== storedState
   ) {
-    return text("Invalid OAuth state. Please try again.", 400, clearCookies);
+    // Keep the cookies: they may belong to a newer sign-in in another tab.
+    return text("Invalid OAuth state. Please try again.", 400);
+  }
+
+  // Providers may not send `iss`, but if they do it must be their own.
+  if ((url.searchParams.get("iss") ?? GOOGLE_ISSUER) !== GOOGLE_ISSUER) {
+    return text("Invalid OAuth issuer. Please try again.", 400, clearCookies);
+  }
+
+  if (!code) {
+    const error = url.searchParams.get("error");
+    if (error !== "access_denied") {
+      console.error(`OAuth provider error: ${JSON.stringify(error)}`);
+    }
+    return redirect("/", clearCookies);
   }
 
   try {
@@ -96,25 +110,35 @@ export async function googleCallback(request: Request): Promise<Response> {
 
     const claimsParser = new ObjectParser(claims);
     const googleId = claimsParser.getString("sub");
-    const name = claimsParser.getString("name");
-    const picture = claimsParser.getString("picture");
     const email = claimsParser.getString("email");
 
-    const user = await upsertUserFromGoogleProfile(
-      googleId,
+    if (!claimsParser.getBoolean("email_verified")) {
+      return text("Please verify your Google email.", 400, clearCookies);
+    }
+
+    const userId = await upsertUser("google", {
+      providerId: googleId,
       email,
-      name,
-      picture,
-    );
+      // Google does not guarantee a name or picture.
+      name: claimsParser.getOptionalString("name") ?? email,
+      picture: claimsParser.getOptionalString("picture") ?? "",
+    });
 
     const sessionToken = generateSessionToken();
-    const newSession = await createSession(sessionToken, user.id);
+    const newSession = await createSession(sessionToken, userId);
 
     return redirect("/", [
       ...clearCookies,
       sessionTokenCookie(sessionToken, newSession.expires_at),
     ]);
   } catch (e) {
+    if (e instanceof EmailInUseError) {
+      return text(
+        "An account with this email already exists. Sign in with your original provider.",
+        409,
+        clearCookies,
+      );
+    }
     console.error(`OAuth callback error: ${e}`);
     return text("Authentication failed. Please try again.", 500, clearCookies);
   }

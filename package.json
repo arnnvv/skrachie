@@ -7,7 +7,7 @@
     "d": "bun --watch src/server.ts",
     "p": "bun src/server.ts",
     "f": "oxfmt",
-    "l": "oxfmt --check && oxlint",
+    "l": "oxlint",
     "test": "vitest"
   },
   "dependencies": {

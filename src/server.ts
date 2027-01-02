@@ -1,7 +1,7 @@
 // Local server. On Vercel, api/index.ts is the entry point instead.
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { handle } from "./app.js";
+import { handle } from "@/app";
 
 const port = Number(process.env.PORT ?? 3000);
 const files = new Map([
